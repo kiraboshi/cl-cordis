@@ -2,7 +2,7 @@
 
 (defsystem "cl-cordis"
   :description "Live-image component meta-framework for SBCL: proved dependency scheduling, cascading reloads, hook chains, interception metadata, and reversible side-effect ledgers."
-  :version "0.2.0"
+  :version "0.2.1"
   :author "nohzafk"
   :license "MIT"
   :homepage "https://github.com/nohzafk/cl-cordis"
