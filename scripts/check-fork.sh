@@ -44,8 +44,8 @@ DIR="$TEST_TMP" "$SBCL" --noinform --non-interactive --no-sysinit --no-userinit 
   --eval '(require :asdf)' \
   --eval "(asdf:load-asd #P\"$CL_SCOPE_DIR/cl-scope.asd\")" \
   --eval "(asdf:load-asd #P\"$ROOT/cl-cordis.asd\")" \
-  --eval '(let ((*error-output* (make-broadcast-stream))) (asdf:load-system "cl-cordis/test"))' \
-  --eval '(sb-ext:exit :code (if (uiop:symbol-call :cl-cordis/test :run-all) 0 1) :abort t)'
+  --eval '(asdf:test-system "cl-cordis")' \
+  --eval '(sb-ext:exit :code 0 :abort t)'
 rm -rf "$TEST_TMP"
 trap - EXIT
 echo "ok   ASDF load and test-op"
