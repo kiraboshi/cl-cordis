@@ -27,3 +27,20 @@
   :perform (test-op (o c)
              (unless (uiop:symbol-call :cl-cordis/test :run-all)
                (error "cl-cordis: a check failed"))))
+
+(defsystem "cl-cordis/context"
+  :description "Cordis-style Context facade (isolate realms, get/inject/set, intercept) over cl-cordis."
+  :version "0.2.1"
+  :author "kiraboshi"
+  :license "MIT"
+  :depends-on ("cl-cordis")
+  :serial t
+  :components ((:file "context"))
+  :in-order-to ((test-op (test-op "cl-cordis/context/test"))))
+
+(defsystem "cl-cordis/context/test"
+  :depends-on ("cl-cordis/context")
+  :components ((:file "context-test"))
+  :perform (test-op (o c)
+              (unless (uiop:symbol-call :cl-cordis/context/test :run-all)
+                (error "cl-cordis/context: a check failed"))))

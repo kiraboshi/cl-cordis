@@ -35,6 +35,7 @@ With both patches and unmodified test suites on SBCL 2.6.9 (default `CHECK_LIMIT
 - `cl-cordis` `check.sh`: **119 passed, 0 failed** (118 upstream + `E9`), `K1` cross-image parity ok, exit 0.
 - `asdf:test-system "cl-cordis"`: passes.
 - `cl-cordis/mutants.sh`: **every mutant caught (103/103)** with `JOBS=4` (upstream README says 72; actual count at `b9b2e9d` is 103).
+- `cl-scope/mutants.sh`: **`every mutant caught`** (21/21 mutants, serial default `LIMIT=60`).
 
 ## Building and testing locally
 
@@ -85,3 +86,16 @@ Verified in `cordis.lisp` at `b9b2e9d` (see `/home/kirakira/code/cordis-cl-analy
 - Hooks (`define-hook`/`chain`) are single-input wrapper chains with `stale-inner` and JSON-safe `:remote` invocation tokens; there is no `ctx.on` 5-mode event bus (`emit`/`parallel`/`serial`/`bail`/`waterfall`/`Context.filter`). `watch` callbacks run under `runtime-lock`, so avoid them for plugin code.
 - `eval-form` tracks top-level `defun`/`defmacro`/`defvar`/`defparameter` only — not `defmethod` or `defclass`.
 - Planned integration facade (Option A): our own `Context` objects mapping `(realm . name)` to internal `cl-cordis` keys (cores intern opaque keys via `equal` tables), live `intercept` chains on `Context` objects, 5-mode event bus on `cordis:effect`, transactional config diffing on `replace-component`, and CLOS `remove-method` cleanup via `effect`.
+
+## Context facade spike (`feat/context-facade` branch)
+
+System `cl-cordis/context` (package `cl-cordis.context`, nickname `cctx`, files `context.lisp` and `context-test.lisp`) implements the Option A context layer on top of unmodified `cordis.lisp` and `cores/`:
+
+- `isolate(ctx, name, &optional label)`: derives a child `Context` on the same backing fiber with its own realm token for `name`. Internal `cl-cordis` keys are `(list realm-token name)` (`equal`-compared), so separate realms never collide in `check`, `plan`, or `cascade` — two providers can supply `:llm` in two isolated scopes at once, and rebuilding one restarts only its own realm's consumers. Unlabeled `isolate` creates a fresh realm; equal `label` values join the same realm across different context paths.
+- `mount(ctx, plugin, &key config id)` / `unmount(ctx)` / `make-plugin`: `mount` builds a per-mount `cordis` component mapping the plugin's `:inject`/`:provide` service names through `ctx`'s realm table, with automatic unique fiber ids. It calls plugin `apply` as `(apply plugin-ctx config)`. Default `abandon-on-error` is `T`: on activation failure, partial effects unwind and `mount` retires the failed fiber (releasing its declared keys and id) before re-signalling `cordis:component-abandoned`. `unmount` is idempotent and works even on blocked (`PENDING`) plugins.
+- `get(ctx, name)` returns `(values value present-p)` (live lookup ignoring `inject`, like Cordis `ctx.get`). `inject(ctx, name)` calls `cordis:inject` wrapped in `in-fiber` on `ctx`'s backing fiber so it works from any thread and enforces declared keys. `set(ctx, name, value)` mutates the provider binding's value in place under `cl-cordis`'s lock with no dirty-key cascade (Cordis `ctx.set` semantics; verified readers are not restarted), and refuses non-owner fibers.
+- `intercept(ctx, name, plist)` derives a persistent `Context` carrying a plist layer without touching fiber intercept slots (so no reloads). `intercept-config(ctx, name)` merges `[plugin defaults, root..leaf context intercept]` by shallow plist merge (later wins per key).
+
+Run tests with `./scripts/check-fork.sh` (runs `cl-cordis/context/test` via `asdf:test-system "cl-cordis/context"` alongside upstream suites). Spike result on SBCL 2.6.9: **14 passed, 0 failed** (13 facade groups `X1`–`X13` + thread-leak/runtime-cleanup check), 0 compiler/style warnings, alongside upstream 45/0 (`cl-scope`) and 119/0 + K1 (`cl-cordis`).
+
+Spike limitations (not yet implemented): no 5-mode `ctx.on`/`emit`/`waterfall` event bus yet; no non-remount `internal/update` or `.volatile()` config hook; `intercept-config` uses shallow plist merging (not per-service `merge-rule` functions); `set` calls internal `cl-cordis::` store/lock accessors (keeps `cordis.lisp` untouched); still inherits `cl-cordis`'s single runner thread and non-blocking `apply` rule; `Context` wrappers are not yet bound into `cl-cordis` `chain` wrapper tokens (`:remote` invocation contexts still bind `*fiber*`, which `inject`/`effect` honor via `in-fiber` only when passed `ctx`).

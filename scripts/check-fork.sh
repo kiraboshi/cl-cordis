@@ -37,7 +37,7 @@ echo "==> cl-scope check.sh"
 echo "==> cl-cordis check.sh (includes K1 cross-image parity)"
 (cd "$ROOT" && "$ROOT/check.sh" "${ARGS[@]}")
 
-echo "==> ASDF test-op (cl-cordis)"
+echo "==> ASDF test-op (cl-cordis and cl-cordis/context)"
 TEST_TMP=$(mktemp -d)
 trap 'rm -rf "$TEST_TMP"' EXIT
 DIR="$TEST_TMP" "$SBCL" --noinform --non-interactive --no-sysinit --no-userinit \
@@ -45,6 +45,7 @@ DIR="$TEST_TMP" "$SBCL" --noinform --non-interactive --no-sysinit --no-userinit 
   --eval "(asdf:load-asd #P\"$CL_SCOPE_DIR/cl-scope.asd\")" \
   --eval "(asdf:load-asd #P\"$ROOT/cl-cordis.asd\")" \
   --eval '(asdf:test-system "cl-cordis")' \
+  --eval '(asdf:test-system "cl-cordis/context")' \
   --eval '(sb-ext:exit :code 0 :abort t)'
 rm -rf "$TEST_TMP"
 trap - EXIT
