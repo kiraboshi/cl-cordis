@@ -4,18 +4,19 @@ This checkout is a local fork of [`nohzafk/cl-cordis`](https://github.com/nohzaf
 
 License: MIT (unchanged upstream `LICENSE`; copyright notices preserved).
 
-## Locations and upstream pins
+## Locations, remotes, and upstream pins
 
-| Repo | Local path | `upstream` remote | Pinned upstream commit (`main`) |
-|---|---|---|---|
-| `cl-cordis` | `/home/kirakira/code/cl-cordis` | `https://github.com/nohzafk/cl-cordis.git` | `b9b2e9d530b314757e7838e9373fd96f0bec4870` (2026-12-10) |
-| `cl-scope` | `/home/kirakira/code/cl-scope` | `https://github.com/nohzafk/cl-scope.git` | `14e9cd899bbe13de988ec4fd9c1bb2c2abc59d60` (2026-12-17) |
+| Repo | Local path | `origin` (our fork) | `upstream` | Pinned upstream commit (`main`) |
+|---|---|---|---|---|
+| `cl-cordis` | `/home/kirakira/code/cl-cordis` | `https://github.com/kiraboshi/cl-cordis` | `https://github.com/nohzafk/cl-cordis.git` | `b9b2e9d530b314757e7838e9373fd96f0bec4870` (2026-12-10) |
+| `cl-scope` | `/home/kirakira/code/cl-scope` | `https://github.com/kiraboshi/cl-scope` | `https://github.com/nohzafk/cl-scope.git` | `14e9cd899bbe13de988ec4fd9c1bb2c2abc59d60` (2026-12-17) |
 
-Neither package is in Quicklisp, and upstream tags no releases. Until GitHub fork remotes are created, `origin` is intentionally unset and `main` tracks `upstream/main`.
+Both GitHub forks were created on 2026-12-31 under `kiraboshi` (public, standard GitHub forks of `nohzafk/*`). Neither package is in Quicklisp, and upstream tags no releases.
 
 ## Branch conventions
 
-- **`main`** — clean upstream mirror. Never commit directly on it. Update with `git checkout main && git pull --ff-only upstream main`.
+- **`main`** — clean mirror of `upstream/main` (tracks `origin/main` after push). Never commit directly on it. Sync from upstream and push with:
+  `git fetch upstream && git checkout main && git merge --ff-only upstream/main && git push origin main`.
 - **Topic branches** (`fix/...`) — small, self-contained fixes with regression tests. Kept free of fork-only version bumps so they can be submitted as clean upstream PRs.
 - **`fork/main`** — our integration branch. Topic branches merge into `fork/main` (use `--no-ff` or fast-forward); fork-only packaging metadata (`cl-cordis.asd` version `0.2.1`) lives here.
 
@@ -32,6 +33,8 @@ Neither package is in Quicklisp, and upstream tags no releases. Until GitHub for
 With both patches and unmodified test suites on SBCL 2.6.9 (default `CHECK_LIMIT` = 5 s):
 - `cl-scope` `check.sh`: **45 passed, 0 failed** (44 upstream + `S26`), no leaked threads, exit 0.
 - `cl-cordis` `check.sh`: **119 passed, 0 failed** (118 upstream + `E9`), `K1` cross-image parity ok, exit 0.
+- `asdf:test-system "cl-cordis"`: passes.
+- `cl-cordis/mutants.sh`: **every mutant caught (103/103)** with `JOBS=4` (upstream README says 72; actual count at `b9b2e9d` is 103).
 
 ## Building and testing locally
 
@@ -62,10 +65,12 @@ Manual environment notes:
 git -C ../cl-scope fetch upstream
 git -C ../cl-scope checkout main && git -C ../cl-scope pull --ff-only upstream main
 git -C ../cl-scope checkout fork/main && git -C ../cl-scope merge upstream/main
+git -C ../cl-scope push origin main fork/main
 
 git fetch upstream
-git checkout main && git pull --ff-only upstream main
+git checkout main && git merge --ff-only upstream/main && git push origin main
 git checkout fork/main && git merge upstream/main
+git push origin fork/main
 # Rebase topic branches onto upstream/main before re-submitting or merging new ones.
 ```
 
