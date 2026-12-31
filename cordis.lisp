@@ -1375,7 +1375,7 @@ False if none is held there. A newer definition outside ROOT stays in effect."
   (format nil "~(~{~2,'0x~}~)" (coerce (sb-md5:md5sum-string text :external-format :utf-8) 'list)))
 
 (defun file-header (text name)
-  (let ((*package* (find-package :cl-user)) (pos 0) (eof '#:eof))
+  (let ((*package* (find-package :cl-user)) (*read-eval* nil) (pos 0) (eof '#:eof))
     (loop
       (multiple-value-bind (form next) (read-from-string text nil eof :start pos)
         (cond ((and (consp form) (eq (car form) 'in-package))
@@ -1387,8 +1387,8 @@ False if none is held there. A newer definition outside ROOT stays in effect."
         (setf pos next)))))
 
 (defun load-text (text)
-  "Evaluate the forms of TEXT for this fiber, in order."
-  (let ((*package* (find-package :cl-user)) (pos 0) (eof '#:eof))
+  "Evaluate the forms of TEXT for this fiber, in order. Reads with *READ-EVAL* NIL."
+  (let ((*package* (find-package :cl-user)) (*read-eval* nil) (pos 0) (eof '#:eof))
     (loop
       (multiple-value-bind (form next) (read-from-string text nil eof :start pos)
         (when (eq form eof) (return))

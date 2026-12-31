@@ -1273,6 +1273,33 @@
             (and (null same) (equal (reverse seen) '(1 2)))
             (format nil "~s ~s" same (reverse seen)))))))
 
+(defvar cordis-sandbox::*read-eval-marker* nil)
+
+(deftest "E9"
+  (with-runtime ()
+    (let ((cordis-sandbox::*read-eval-marker* nil)
+          ok-error load-error header-error)
+      (handler-case
+          (cordis:load-text (format nil "(in-package #:cordis-sandbox)~%(setq *read-eval-marker* :evaluated)~%"))
+        (error (c) (setq ok-error c)))
+      (let ((after-ok cordis-sandbox::*read-eval-marker*))
+        (setq cordis-sandbox::*read-eval-marker* :clean)
+        (handler-case
+            (cordis:load-text "#.(progn (setq cordis-sandbox::*read-eval-marker* :load-evil) 1)")
+          (error (c) (setq load-error c)))
+        (let ((after-load cordis-sandbox::*read-eval-marker*))
+          (let ((path (put "read-eval-header.lisp"
+                           (format nil "#.(progn (setq cordis-sandbox::*read-eval-marker* :header-evil) nil)~%(cordis:component)~%"))))
+            (handler-case (cordis:file-component path)
+              (error (c) (setq header-error c)))
+            (ok "E9 load-text and file-header read with *READ-EVAL* NIL: #. signals and never runs, ordinary forms still run"
+                (and (null ok-error) (eq after-ok :evaluated)
+                     load-error (eq after-load :clean)
+                     header-error (eq cordis-sandbox::*read-eval-marker* :clean))
+                (format nil "ok-error ~a, after-ok ~s, load-error ~a, after-load ~s, header-error ~a, marker ~s"
+                        ok-error after-ok load-error after-load header-error
+                        cordis-sandbox::*read-eval-marker*))))))))
+
 (defparameter *packages* '(:cordis-sandbox))
 
 (defun write-lines (name lines)
